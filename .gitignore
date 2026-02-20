@@ -1,0 +1,19 @@
+./scripts/__pycache__
+
+# Archivos compilados y ejecutables
+*.exe
+*.pkg
+*.msi
+*.dll
+
+# Carpetas de compilación
+build/
+dist/
+__pycache__/
+
+# Archivos de PyInstaller
+*.spec
+
+# Archivos temporales
+*.log
+*.tmp
