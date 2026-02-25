@@ -40,7 +40,8 @@ def extraer_titulares_formato0(ruta_pdf):
 # ---------- FORMATO 1 ----------
 def extraer_titulares_formato1(ruta_pdf):
     titulares = []
-    patron = (
+
+    patron_regex = (
         r"Titular de la cuenta:\s*"
         r"([A-ZÁÉÍÓÚÑ\s]+?)"
         r"(?=\s+Titular de la cuenta:|\s+Nombre banco destino:)"
@@ -53,15 +54,42 @@ def extraer_titulares_formato1(ruta_pdf):
                 titulares.append(None)
                 continue
 
-            encontrados = re.findall(patron, texto)
+            # ---------- INTENTO 1: REGEX ----------
+            encontrados = re.findall(patron_regex, texto)
+            nombre = None
 
-            # BBVA → segundo titular = depósito
             if len(encontrados) >= 2:
-                titulares.append(encontrados[1].strip())
+                candidato = encontrados[1].strip()
             elif encontrados:
-                titulares.append(encontrados[0].strip())
+                candidato = encontrados[0].strip()
             else:
-                titulares.append(None)
+                candidato = None
+
+            if candidato and len(candidato.split()) >= 3:
+                nombre = " ".join(candidato.split())
+
+            # ---------- INTENTO 2: FORMATO ROTO ----------
+            if not nombre:
+                lineas = [l.strip() for l in texto.splitlines() if l.strip()]
+
+                for i, linea in enumerate(lineas):
+                    if (
+                        "Titular de la cuenta:" in linea
+                        and linea.count("Titular de la cuenta:") == 2
+                        and i - 1 >= 0
+                        and i + 1 < len(lineas)
+                    ):
+                        anterior = lineas[i - 1]
+                        siguiente = lineas[i + 1]
+
+                        if (
+                            re.fullmatch(r"[A-ZÁÉÍÓÚÑ\s]+", anterior)
+                            and re.fullmatch(r"[A-ZÁÉÍÓÚÑ]{3,}", siguiente)
+                        ):
+                            nombre = f"{anterior} {siguiente}"
+                            break
+
+            titulares.append(nombre)
 
     return titulares
 
