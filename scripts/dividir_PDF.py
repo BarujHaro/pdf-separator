@@ -12,7 +12,7 @@ salida = os.path.join(ruta_base, "salidas")
 os.makedirs(salida, exist_ok=True)
 
 
-def divisor_de_pdf(ruta, titularesArray, conceptosArray, numero):
+def divisor_de_pdf(ruta, titularesArray, conceptosArray, numero, formato):
     reader = PdfReader(ruta)
     for i in range(len(reader.pages)):
         writer = PdfWriter()
@@ -21,7 +21,10 @@ def divisor_de_pdf(ruta, titularesArray, conceptosArray, numero):
         titular = titularesArray[i] or "SIN_TITULAR"
         concepto = conceptosArray[i] or "SIN_CONCEPTO"
 
-        nombre_limpio = re.sub(r'[\\/*?:"<>|]', '', f"{numero} {titular} {concepto}")
+        if (formato == 2):
+            nombre_limpio = re.sub(r'[\\/*?:"<>|]', '', f"BBVA {titular} {concepto}")
+        else:
+            nombre_limpio = re.sub(r'[\\/*?:"<>|]', '', f"{numero} {titular} {concepto}")
 
         ruta_salida = os.path.join(salida, f"{nombre_limpio}.pdf")
 

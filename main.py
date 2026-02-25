@@ -1,4 +1,4 @@
-from scripts.script import procesar_PDFs
+from scripts.script import procesador_PDF
 
 import customtkinter as ctk
 from tkinter import filedialog
@@ -11,7 +11,7 @@ app.title("Divisor de PDFs")
 app.geometry("500x300")
 
 ruta_seleccionada = ""
-numero_ingresado = ""
+numero_ingresado = 0
 
 def seleccionar_pdf():
     global ruta_seleccionada
@@ -29,12 +29,16 @@ def seleccionar_pdf():
 
 def obtener_numero():
     global numero_ingresado
-    try:
-        valor = entry.get()
-        if not valor:
-            raise ValueError("Ingresa un numero")
-        numero_ingresado=int(valor)
+    valor = entry.get().strip()
+    if valor == "":
+        numero_ingresado=0
         return True
+    try:
+        numero_ingresado=int(valor)
+        if numero_ingresado < 0:
+            raise ValueError("El número no puede ser negativo")
+        return True
+
     except ValueError as e: 
         label_resultado.configure(text=f"Error: {str(e)}", text_color="red")
         return False
@@ -50,7 +54,7 @@ def procesar_PDF():
         label_resultado.configure(text="Procesando...", text_color="yellow")
         app.update()
         obtener_numero()   
-        procesar_PDFs(ruta_seleccionada, numero_ingresado )
+        procesador_PDF(ruta_seleccionada, numero_ingresado )
         label_resultado.configure(text="Proceso finalizado", text_color="green")
     except Exception as e:
         label_resultado.configure(text=f"Error inesperado: {str(e)}", text_color="red")
