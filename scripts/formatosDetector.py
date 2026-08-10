@@ -26,10 +26,19 @@ def detectar_tipo_documento(pdf_path):
                 if texto:
                     texto_completo += texto + "\n"
 
+        texto_completo = texto_completo.lower()
         # Clasificar el documento basado en el texto extraído
-        if "Pago Interbancario" in texto_completo or "Transferencia" in texto_completo:
+
+        if "pago mismo banco" in texto_completo or "grupo pago mismo banco" in texto_completo or "traspaso mismo banco" in texto_completo:
+            
+            return 3
+
+        if "pago interbancario" in texto_completo or "pagos interbancarios" in texto_completo:
+            
             return 1  # Comprobante de Pago
-        elif "Recalendarización" in texto_completo or "Crédito líquido" in texto_completo:
+        
+        elif "recalendarización" in texto_completo or "crédito líquido" in texto_completo:
+            
             return 2  # Recalendarización de Crédito
         else:
             return 0  # Formato sin tablas / Desconocido

@@ -1,5 +1,6 @@
 import pdfplumber
 import re
+
 # ---------- FORMATO 0 ----------
 def extraer_titulares_formato0(ruta_pdf):
 
@@ -53,7 +54,7 @@ def extraer_titulares_formato1(ruta_pdf):
             if not texto:
                 titulares.append(None)
                 continue
-
+                
             # ---------- INTENTO 1: REGEX ----------
             encontrados = re.findall(patron_regex, texto)
             nombre = None
@@ -113,6 +114,72 @@ def extraer_titulares_formato2(ruta_pdf):
     return titulares
 
 
+# ---------- FORMATO 3 ----------
+def extraer_titulares_formato3(ruta_pdf):
+    titulares = []
+
+    patron_regex = (
+        r"Titular de la cuenta:\s*"
+        r"([A-ZÁÉÍÓÚÑ\s]+?)"
+        r"(?=\s+Titular de la cuenta:|\s+Fecha de creación:|\s+Divisa de la cuenta:)"
+    )
+
+    with pdfplumber.open(ruta_pdf) as pdf:
+        for pagina in pdf.pages:
+            texto = pagina.extract_text()
+            if not texto:
+                titulares.append(None)
+                continue
+                
+            # ---------- INTENTO 1: REGEX ----------
+            encontrados = re.findall(patron_regex, texto)
+            nombre = None
+
+            if len(encontrados) >= 2:
+                candidato = encontrados[1].strip()
+            elif encontrados:
+                candidato = encontrados[0].strip()
+            else:
+                candidato = None
+
+            if candidato and len(candidato.split()) >= 3:
+                nombre = " ".join(candidato.split())
+
+            # ---------- INTENTO 2: FORMATO ROTO ----------
+            if not nombre:
+                lineas = [l.strip() for l in texto.splitlines() if l.strip()]
+
+                for i, linea in enumerate(lineas):
+                    if "Titular de la cuenta:" not in linea:
+                        continue
+
+                    # Buscar el segundo titular
+                    posiciones = [
+                        m.start()
+                        for m in re.finditer(
+                            r"Titular de la cuenta:",
+                            linea
+                        )
+                    ]
+
+                    if len(posiciones) >= 2:
+
+                        # Texto después del segundo "Titular de la cuenta:"
+                        inicio = posiciones[1] + len("Titular de la cuenta:")
+                        candidato = linea[inicio:].strip()
+
+                        if candidato:
+                            nombre = candidato
+                            break
+
+                        # Si está vacío, buscar en las siguientes líneas
+                        if i + 1 < len(lineas):
+                            nombre = lineas[i + 1].strip()
+                            break
+
+            titulares.append(nombre)
+    return titulares
+
 # ---------- SELECTOR GENERAL ----------
 def extraer_titulares_pdf(ruta_pdf, formato):
     if formato == 0:
@@ -121,5 +188,9 @@ def extraer_titulares_pdf(ruta_pdf, formato):
         return extraer_titulares_formato1(ruta_pdf)
     elif formato == 2:
         return extraer_titulares_formato2(ruta_pdf)
+    elif formato == 3:
+        return extraer_titulares_formato3(ruta_pdf)
     else:
         raise ValueError(f"Formato de titulares no soportado: {formato}")
+
+ 

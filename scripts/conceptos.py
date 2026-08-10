@@ -60,7 +60,8 @@ def extraer_conceptos_formato1(ruta_pdf):
             texto
         )
         if match:
-            conceptos.append(match.group(1).strip())
+            concepto = match.group(1).strip().replace("\n", " ")
+            conceptos.append(concepto)
         else:
             conceptos.append(None)
 
@@ -85,6 +86,43 @@ def extraer_conceptos_formato2(ruta_pdf):
 
     return conceptos
 
+# ---------- FORMATO 3 ----------
+def extraer_conceptos_formato3(ruta_pdf):
+    conceptos=[]
+
+    with pdfplumber.open(ruta_pdf) as pdf:
+        for pagina in pdf.pages:
+            texto = pagina.extract_text()
+
+            if not texto:
+                continue
+
+            # Primero buscar "Motivo de pago"
+            match = re.search(
+                r"Motivo de pago:\s*(.*?)\s*Datos de confirmación",
+                texto,
+                re.IGNORECASE | re.DOTALL
+            )
+
+            # Si no existe, buscar "Concepto de pago"
+            if not match:
+                match = re.search(
+                    r"Concepto de pago:\s*(.*?)\s*(?:Datos de confirmación|Referencia|$)",
+                    texto,
+                    re.IGNORECASE | re.DOTALL
+                )
+
+
+            if match:
+                concepto = match.group(1).strip().replace("\n", " ")
+                conceptos.append(concepto)
+            else:
+                conceptos.append(None)
+
+    
+    return conceptos
+
+
 # ---------- SELECTOR GENERAL ----------
 def extraer_conceptos_pdf(ruta_pdf, formato):
     if formato == 0:
@@ -93,5 +131,9 @@ def extraer_conceptos_pdf(ruta_pdf, formato):
         return extraer_conceptos_formato1(ruta_pdf)
     elif formato == 2:
         return extraer_conceptos_formato2(ruta_pdf)
+    elif formato == 3:
+        return extraer_conceptos_formato3(ruta_pdf)
     else:
         raise ValueError(f"Formato de titulares no soportado: {formato}")
+
+

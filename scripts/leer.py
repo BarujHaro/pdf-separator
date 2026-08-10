@@ -1,8 +1,7 @@
 import pdfplumber
 
-ruta_pdf = "C:/Users/baruj/OneDrive/Desktop/dividirPDFS/Comprobante Pago Interbancario.pdf"
-#ruta_pdf = "C:/Users/baruj/OneDrive/Desktop/dividirPDFS/scripts/salidas/4 GABRIELA CEBALLOS MACIAS CONSULTA.pdf"
-
+ruta_pdf = "ruta"
+ 
 
 def contar_columnas(pdf_path):
     with pdfplumber.open(pdf_path) as pdf:
@@ -11,6 +10,7 @@ def contar_columnas(pdf_path):
             return len(table[0])
     return 0
 print("columnas")
+
 print(contar_columnas(ruta_pdf))
 
 with pdfplumber.open(ruta_pdf) as pdf:
