@@ -12,6 +12,6 @@ def procesador_PDF(ruta, num):
 
     conceptosArray = extraer_conceptos_pdf(ruta, formato)
     titularesArray = extraer_titulares_pdf(ruta, formato)       
-
+    
 
     divisor_de_pdf(ruta, titularesArray, conceptosArray, num, formato)

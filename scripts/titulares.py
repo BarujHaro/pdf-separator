@@ -121,7 +121,7 @@ def extraer_titulares_formato3(ruta_pdf):
     patron_regex = (
         r"Titular de la cuenta:\s*"
         r"([A-ZÁÉÍÓÚÑ\s]+?)"
-        r"(?=\s+Titular de la cuenta:|\s+Fecha de creación:|\s+Divisa de la cuenta:)"
+        r"(?=\s+Titular de la cuenta:|\s+Fecha de creación:|\s+Divisa de la cuenta:|\sCV Dato no verificado|\sBanco beneficiario:)"
     )
 
     with pdfplumber.open(ruta_pdf) as pdf:
@@ -193,4 +193,3 @@ def extraer_titulares_pdf(ruta_pdf, formato):
     else:
         raise ValueError(f"Formato de titulares no soportado: {formato}")
 
- 

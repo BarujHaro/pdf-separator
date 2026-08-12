@@ -29,7 +29,7 @@ def detectar_tipo_documento(pdf_path):
         texto_completo = texto_completo.lower()
         # Clasificar el documento basado en el texto extraído
 
-        if "pago mismo banco" in texto_completo or "grupo pago mismo banco" in texto_completo or "traspaso mismo banco" in texto_completo:
+        if "pago mismo banco" in texto_completo or "grupo pago mismo banco" in texto_completo or "traspaso mismo banco" in texto_completo or "grupo pago interbancario" in texto_completo:
             
             return 3
 
