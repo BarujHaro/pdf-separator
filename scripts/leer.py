@@ -1,6 +1,7 @@
 import pdfplumber
 
-ruta_pdf = "ruta" 
+ruta_pdf = "" 
+
 
 def contar_columnas(pdf_path):
     with pdfplumber.open(pdf_path) as pdf:

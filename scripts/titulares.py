@@ -120,7 +120,7 @@ def extraer_titulares_formato3(ruta_pdf):
 
     patron_regex = (
         r"Titular de la cuenta:\s*"
-        r"([A-ZÁÉÍÓÚÑ\s]+?)"
+        r"([A-ZÁÉÍÓÚÑ]+(?:[ \t]+[A-ZÁÉÍÓÚÑ]+)*)"
         r"(?=\s+Titular de la cuenta:|\s+Fecha de creación:|\s+Divisa de la cuenta:|\sCV Dato no verificado|\sBanco beneficiario:)"
     )
 

@@ -47,7 +47,7 @@ def procesar_PDF():
     if not ruta_seleccionada:
         label_resultado.configure(text="Error: Selecciona un PDF", text_color="red")
 
-    if not obtener_numero():
+    if not obtener_numero(): 
         return
     
     try:
