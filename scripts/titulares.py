@@ -114,46 +114,80 @@ def extraer_titulares_formato2(ruta_pdf):
     return titulares
 
 
+def limpiar_dato_no_verificado(texto):
+    if "Dato no verificado por esta institución" in texto:
+        texto = texto.replace(
+            "Dato no verificado por esta institución",
+            ""
+        )
+
+    return " ".join(texto.split())
+
 # ---------- FORMATO 3 ----------
 def extraer_titulares_formato3(ruta_pdf):
     titulares = []
 
+    # IMPORTANTE:
+    # Aquí usamos [ \t] y NO \s para evitar que el regex
+    # cruce saltos de línea.
     patron_regex = (
-        r"Titular de la cuenta:\s*"
-        r"([A-ZÁÉÍÓÚÑ]+(?:[ \t]+[A-ZÁÉÍÓÚÑ]+)*)"
-        r"(?=\s+Titular de la cuenta:|\s+Fecha de creación:|\s+Divisa de la cuenta:|\sCV Dato no verificado|\sBanco beneficiario:)"
-    )
+    r"Titular de la cuenta:[ \t]*"
+    r"((?!Dato\b)[A-ZÁÉÍÓÚÑ]+(?:[ \t]+(?!Dato\b)[A-ZÁÉÍÓÚÑ]+)*)"
+    r"(?=[ \t]+Titular de la cuenta:|"
+    r"[ \t]+Fecha de creación:|"
+    r"[ \t]+Divisa de la cuenta:|"
+    r"[ \t]+CV Dato no verificado|"
+    r"[ \t]+Dato no verificado|"
+    r"[ \t]+Banco beneficiario:|"
+    r"[ \t]*$)"
+)
 
     with pdfplumber.open(ruta_pdf) as pdf:
+
         for pagina in pdf.pages:
+
             texto = pagina.extract_text()
+            nombre = None
+
             if not texto:
                 titulares.append(None)
                 continue
-                
-            # ---------- INTENTO 1: REGEX ----------
+
+            # ==================================================
+            # INTENTO 1: REGEX
+            # ==================================================
+
             encontrados = re.findall(patron_regex, texto)
-            nombre = None
 
             if len(encontrados) >= 2:
                 candidato = encontrados[1].strip()
+
             elif encontrados:
                 candidato = encontrados[0].strip()
+
             else:
                 candidato = None
 
-            if candidato and len(candidato.split()) >= 3:
+            if candidato and len(candidato.split()) >= 2:
                 nombre = " ".join(candidato.split())
 
-            # ---------- INTENTO 2: FORMATO ROTO ----------
+            # ==================================================
+            # INTENTO 2: FORMATO ROTO
+            # ==================================================
+
             if not nombre:
-                lineas = [l.strip() for l in texto.splitlines() if l.strip()]
+
+                lineas = [
+                    l.strip()
+                    for l in texto.splitlines()
+                    if l.strip()
+                ]
 
                 for i, linea in enumerate(lineas):
+
                     if "Titular de la cuenta:" not in linea:
                         continue
 
-                    # Buscar el segundo titular
                     posiciones = [
                         m.start()
                         for m in re.finditer(
@@ -164,20 +198,94 @@ def extraer_titulares_formato3(ruta_pdf):
 
                     if len(posiciones) >= 2:
 
-                        # Texto después del segundo "Titular de la cuenta:"
-                        inicio = posiciones[1] + len("Titular de la cuenta:")
+                        # ======================================
+                        # SEGUNDO TITULAR
+                        # ======================================
+
+                        inicio = (
+                            posiciones[1]
+                            + len("Titular de la cuenta:")
+                        )
+
                         candidato = linea[inicio:].strip()
+
+                        # ======================================
+                        # REVISAR SIGUIENTE LÍNEA
+                        # ======================================
+
+                        if i + 1 < len(lineas):
+
+                            siguiente = lineas[i + 1].strip()
+
+                            # ----------------------------------
+                            # CASO:
+                            #
+                            # PAPEL SA DE CV
+                            # CV
+                            #
+                            # El CV de la siguiente línea
+                            # es un duplicado -> NO agregarlo.
+                            # ----------------------------------
+
+                            if siguiente == "CV":
+
+                                if not candidato.endswith(" CV"):
+                                    # Si por alguna razón no estaba
+                                    # en la línea anterior, no lo
+                                    # agregamos de todos modos.
+                                    pass
+
+                            # ----------------------------------
+                            # CASO:
+                            #
+                            # ROQUE COVARRUBIAS
+                            # CV GONZALEZ
+                            #
+                            # Quitamos CV y conservamos GONZALEZ
+                            # ----------------------------------
+
+                            elif siguiente.startswith("CV "):
+
+                                siguiente = re.sub(
+                                    r"^CV[ \t]+",
+                                    "",
+                                    siguiente
+                                ).strip()
+
+                                if siguiente:
+                                    candidato = (
+                                        candidato
+                                        + " "
+                                        + siguiente
+                                    )
+
+                            # ----------------------------------
+                            # Otra continuación normal
+                            # ----------------------------------
+
+                            elif siguiente:
+                                candidato = (
+                                    candidato
+                                    + " "
+                                    + siguiente
+                                )
+
+                        candidato = " ".join(candidato.split())
+                        candidato = limpiar_dato_no_verificado(candidato)
 
                         if candidato:
                             nombre = candidato
                             break
 
-                        # Si está vacío, buscar en las siguientes líneas
-                        if i + 1 < len(lineas):
-                            nombre = lineas[i + 1].strip()
-                            break
+            # ==================================================
+            # LIMPIEZA FINAL
+            # ==================================================
+
+            if nombre:
+                nombre = " ".join(nombre.split())
 
             titulares.append(nombre)
+
     return titulares
 
 # ---------- SELECTOR GENERAL ----------
@@ -193,3 +301,5 @@ def extraer_titulares_pdf(ruta_pdf, formato):
     else:
         raise ValueError(f"Formato de titulares no soportado: {formato}")
 
+#ruta= "-"
+#print(extraer_titulares_pdf(ruta,3))
